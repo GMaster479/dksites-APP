@@ -29,12 +29,23 @@ export default function SocialConnect({ previewId, mode = 'editor', ensureId, pe
   const [busy, setBusy] = useState(null);
   const [picked, setPicked] = useState([]);
   const [confirmOff, setConfirmOff] = useState(false);
+  const [showAll, setShowAll] = useState(24);
 
   useEffect(() => { metaAvailable().then(setAvail); }, []);
   useEffect(() => {
     if (!avail?.enabled || !previewId) return;
     metaConnection(previewId).then(setC).catch((e) => setErr(e.message));
   }, [avail?.enabled, previewId]);
+  // While the builder is still looking through their photos, check back every few seconds.
+  useEffect(() => {
+    if (!c?.ranking || !previewId) return;
+    let tries = 0;
+    const t = setInterval(() => {
+      if (++tries > 40) return clearInterval(t);
+      metaConnection(previewId).then((x) => { setC(x); if (!x.ranking) clearInterval(t); }).catch(() => {});
+    }, 4000);
+    return () => clearInterval(t);
+  }, [c?.ranking, previewId]);
 
   if (!avail?.enabled) return null;
 
@@ -99,8 +110,10 @@ export default function SocialConnect({ previewId, mode = 'editor', ensureId, pe
   }
 
   // ---- connected ----
-  const photos = (c.posts || []).filter((p) => !p.video);
-  const togglePick = (id) => setPicked((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id].slice(0, 8)));
+  // Every photo we found, the builder's picks first. Flyers/text graphics it flagged are tucked away.
+  const allPhotos = (c.photos?.length ? c.photos : (c.posts || []).filter((p) => !p.video)).filter((p) => !p.hidden);
+  const picksN = allPhotos.filter((p) => p.pick).length;
+  const togglePick = (id) => setPicked((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id].slice(0, 12)));
   return (
     <div className="social card">
       <div className="social__head">
@@ -124,7 +137,9 @@ export default function SocialConnect({ previewId, mode = 'editor', ensureId, pe
 
       {mode === 'extras' ? (
         <p className="muted" style={{ margin: '12px 0 0' }}>
-          ✓ Connected. We’ll use {[c.found?.description && 'how you describe yourselves', c.found?.hours && 'your hours if Google doesn’t have them', 'your links', c.found?.photos && `your best ${Math.min(6, c.found.photos)} recent photos`].filter(Boolean).join(', ')} when we build.
+          ✓ Connected. We’ll use {[c.found?.description && 'how you describe yourselves', c.found?.hours && 'your hours if Google doesn’t have them', 'your links', c.photoCount ? `the best of your ${c.photoCount} photos` : (c.found?.photos && 'your best recent photos')].filter(Boolean).join(', ')} when we build.
+          {c.ranking && <span className="social__looking"> Looking through your photos now…</span>}
+          {!c.ranking && c.picks?.length > 0 && <span className="social__looking"> Picked {c.picks.length} favorites so far.</span>}
         </p>
       ) : (
         <div className="social__uses">
@@ -154,18 +169,37 @@ export default function SocialConnect({ previewId, mode = 'editor', ensureId, pe
               : stageBtn('meta-feed', 'Show our latest posts', { feed: true }, 'Add it')}
           </div>
 
-          {photos.length > 0 && (
+          {allPhotos.length > 0 && (
             <div className="social__use social__use--col">
-              <div><strong>Use your photos on the site</strong><span className="muted">Tap the ones you like. They go where they fit best, replacing weaker photos.</span></div>
+              <div>
+                <strong>Use your photos on the site</strong>
+                <span className="muted">
+                  {c.ranking
+                    ? `Looking through your ${c.photoCount || allPhotos.length} photos to find the best ones…`
+                    : picksN
+                      ? `We went through ${c.photoCount || allPhotos.length} of your photos. Our ${picksN} favorites are marked ★. Tap any you like; they go where they fit best.`
+                      : 'Tap the ones you like. They go where they fit best, replacing weaker photos.'}
+                </span>
+                {picksN > 0 && !picked.length && (
+                  <button className="link" style={{ alignSelf: 'flex-start', marginTop: 4 }}
+                    onClick={() => setPicked(allPhotos.filter((p) => p.pick).map((p) => p.id).slice(0, 8))}>Select our {picksN} favorites</button>
+                )}
+              </div>
               <div className="social__grid">
-                {photos.slice(0, 12).map((p) => (
+                {allPhotos.slice(0, showAll).map((p) => (
                   <button key={p.id} type="button" className={`social__pic ${picked.includes(p.id) ? 'social__pic--on' : ''}`}
                     aria-pressed={picked.includes(p.id)} onClick={() => togglePick(p.id)} title={p.caption || ''}>
-                    <img src={p.image} alt={p.caption ? p.caption.slice(0, 80) : 'Post photo'} loading="lazy" referrerPolicy="no-referrer" />
+                    <img src={p.image} alt={p.caption ? p.caption.slice(0, 80) : 'Photo'} loading="lazy" referrerPolicy="no-referrer" />
+                    {p.pick && !picked.includes(p.id) && <span className="social__star" aria-label="Our pick">★</span>}
                     {picked.includes(p.id) && <span className="social__tick" aria-hidden="true">✓</span>}
                   </button>
                 ))}
               </div>
+              {allPhotos.length > showAll && (
+                <button className="link" style={{ alignSelf: 'flex-start' }} onClick={() => setShowAll((n) => n + 24)}>
+                  Show more ({allPhotos.length - showAll} more)
+                </button>
+              )}
               {staged('meta-photos') ? stageBtn('meta-photos') : (
                 <Button variant="ghost" disabled={!picked.length}
                   onClick={() => { onStage?.({ id: `meta-photos-${Date.now()}`, kind: 'meta-photos', label: `${picked.length} photo${picked.length > 1 ? 's' : ''} from Facebook/Instagram`, instruction: null, meta: { photoIds: picked } }); setPicked([]); }}>

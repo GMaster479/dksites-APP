@@ -326,3 +326,7 @@ label{display:block;font-size:.95rem;color:var(--paper);font-weight:500;margin:0
 .social__pic--on{border-color:var(--paper)}
 .social__tick{position:absolute;top:5px;right:5px;width:22px;height:22px;border-radius:50%;background:var(--paper);color:var(--ink);font-size:.75rem;font-weight:700;display:flex;align-items:center;justify-content:center}
 .social__foot{display:flex;gap:18px;flex-wrap:wrap}
+/* Nov 28: the builder's photo picks */
+.social__star{position:absolute;top:5px;left:5px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:rgba(21,23,27,.82);color:var(--paper);font-size:.75rem;display:flex;align-items:center;justify-content:center}
+.social__looking{display:block;margin-top:6px;color:var(--paper-dim)}
+.social__grid{max-height:420px;overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
