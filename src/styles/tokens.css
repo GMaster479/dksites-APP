@@ -330,3 +330,19 @@ label{display:block;font-size:.95rem;color:var(--paper);font-weight:500;margin:0
 .social__star{position:absolute;top:5px;left:5px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:rgba(21,23,27,.82);color:var(--paper);font-size:.75rem;display:flex;align-items:center;justify-content:center}
 .social__looking{display:block;margin-top:6px;color:var(--paper-dim)}
 .social__grid{max-height:420px;overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
+
+/* Dec 26: what we read from each account, kept apart */
+.social__read{display:flex;flex-direction:column;gap:10px}
+.social__read section{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid var(--rule);border-radius:10px;background:var(--raised)}
+.social__read dl{margin:0;display:flex;flex-direction:column;gap:6px;font-size:.95rem}
+.social__read dl div{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px}
+.social__read dt,.social__label{color:var(--paper-dim);font-size:.9rem}
+.social__read dd{margin:0;overflow-wrap:anywhere}
+.social__ig{display:flex;align-items:center;gap:8px}
+.social__ig img{width:28px;height:28px;border-radius:50%;object-fit:cover}
+.social__posts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.social__posts li{display:flex;gap:10px;align-items:center}
+.social__posts li > span:last-child{display:flex;flex-direction:column;min-width:0;font-size:.92rem}
+.social__posts img,.social__noimg{width:48px;height:48px;flex:none;border-radius:6px;object-fit:cover;background:var(--panel);display:flex;align-items:center;justify-content:center;color:var(--paper-dim)}
+.social__cap{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.social__src{position:absolute;bottom:5px;left:5px;padding:1px 6px;border-radius:9px;background:rgba(21,23,27,.82);color:var(--paper);font-size:.7rem;font-weight:600}

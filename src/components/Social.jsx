@@ -22,6 +22,64 @@ const fmtAgo = (t) => {
   return h < 24 ? `${h} hour${h > 1 ? 's' : ''} ago` : `${Math.round(h / 24)} day${h >= 48 ? 's' : ''} ago`;
 };
 
+const day = (at) => { try { return at ? new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : ''; } catch { return ''; } };
+
+function Posts({ title, posts }) {
+  if (!posts?.length) return null;
+  return (
+    <>
+      <span className="social__label">{title}</span>
+      <ul className="social__posts">
+        {posts.map((p) => (
+          <li key={p.id}>
+            {p.image ? <img src={p.image} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="social__noimg" aria-hidden="true">Aa</span>}
+            <span><span className="social__cap">{p.caption || 'Photo post'}</span><span className="muted">{day(p.at)}</span></span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+// What we read from each account, kept apart, so the owner can see exactly what came from
+// Facebook and what came from Instagram.
+function WhatWeRead({ c }) {
+  const pg = c.page || {};
+  const ig = c.instagram;
+  return (
+    <div className="social__read">
+      <section aria-label="From your Facebook Page">
+        <strong>From your Facebook Page: {pg.name}</strong>
+        <dl>
+          {pg.category && <div><dt>Category</dt><dd>{pg.category}</dd></div>}
+          {pg.about && <div><dt>About</dt><dd>{pg.about}</dd></div>}
+          {pg.phone && <div><dt>Phone</dt><dd>{pg.phone}</dd></div>}
+          {pg.address && <div><dt>Address</dt><dd>{pg.address}</dd></div>}
+          {pg.hours?.length > 0 && <div><dt>Hours</dt><dd>{pg.hours.map((h) => <span key={h} style={{ display: 'block' }}>{h}</span>)}</dd></div>}
+        </dl>
+        <Posts title="Latest Page posts" posts={c.latest?.facebook} />
+      </section>
+      <section aria-label="From your Instagram">
+        {ig ? (
+          <>
+            <strong className="social__ig">
+              {ig.picture && <img src={ig.picture} alt="" referrerPolicy="no-referrer" />}
+              From your Instagram: @{ig.username}
+            </strong>
+            {ig.bio && <dl><div><dt>Bio</dt><dd>{ig.bio}</dd></div></dl>}
+            <Posts title="Latest Instagram posts" posts={c.latest?.instagram} />
+          </>
+        ) : (
+          <>
+            <strong>No Instagram found</strong>
+            <span className="muted">To use your Instagram photos, switch it to a Business or Creator account, link it to this Page, then connect again.</span>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
+
 export default function SocialConnect({ previewId, mode = 'editor', ensureId, pending = [], onStage, onUnstage }) {
   const [avail, setAvail] = useState(null);
   const [c, setC] = useState(null);
@@ -113,6 +171,8 @@ export default function SocialConnect({ previewId, mode = 'editor', ensureId, pe
   // Every photo we found, the builder's picks first. Flyers/text graphics it flagged are tucked away.
   const allPhotos = (c.photos?.length ? c.photos : (c.posts || []).filter((p) => !p.video)).filter((p) => !p.hidden);
   const picksN = allPhotos.filter((p) => p.pick).length;
+  const igN = allPhotos.filter((p) => p.source === 'instagram').length;
+  const fromWhere = [igN && `${igN} from Instagram`, allPhotos.length - igN && `${allPhotos.length - igN} from Facebook`].filter(Boolean).join(', ');
   const togglePick = (id) => setPicked((x) => (x.includes(id) ? x.filter((y) => y !== id) : [...x, id].slice(0, 12)));
   return (
     <div className="social card">
@@ -134,6 +194,8 @@ export default function SocialConnect({ previewId, mode = 'editor', ensureId, pe
           <Button variant="ghost" onClick={connect}>Connect again</Button>
         </div>
       )}
+
+      <WhatWeRead c={c} />
 
       {mode === 'extras' ? (
         <p className="muted" style={{ margin: '12px 0 0' }}>
@@ -180,6 +242,7 @@ export default function SocialConnect({ previewId, mode = 'editor', ensureId, pe
                       ? `We went through ${c.photoCount || allPhotos.length} of your photos. Our ${picksN} favorites are marked ★. Tap any you like; they go where they fit best.`
                       : 'Tap the ones you like. They go where they fit best, replacing weaker photos.'}
                 </span>
+                <span className="muted">{fromWhere}. Each one is labeled IG or FB.</span>
                 {picksN > 0 && !picked.length && (
                   <button className="link" style={{ alignSelf: 'flex-start', marginTop: 4 }}
                     onClick={() => setPicked(allPhotos.filter((p) => p.pick).map((p) => p.id).slice(0, 8))}>Select our {picksN} favorites</button>
@@ -190,6 +253,7 @@ export default function SocialConnect({ previewId, mode = 'editor', ensureId, pe
                   <button key={p.id} type="button" className={`social__pic ${picked.includes(p.id) ? 'social__pic--on' : ''}`}
                     aria-pressed={picked.includes(p.id)} onClick={() => togglePick(p.id)} title={p.caption || ''}>
                     <img src={p.image} alt={p.caption ? p.caption.slice(0, 80) : 'Photo'} loading="lazy" referrerPolicy="no-referrer" />
+                    <span className="social__src" aria-label={p.source === 'instagram' ? 'From Instagram' : 'From Facebook'}>{p.source === 'instagram' ? 'IG' : 'FB'}</span>
                     {p.pick && !picked.includes(p.id) && <span className="social__star" aria-label="Our pick">★</span>}
                     {picked.includes(p.id) && <span className="social__tick" aria-hidden="true">✓</span>}
                   </button>
