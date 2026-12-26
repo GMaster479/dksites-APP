@@ -119,6 +119,9 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [googleClientId, setGoogleClientId] = useState(null);
   const [banner, setBanner] = useState(null);
+  // Messages like "Facebook is connected" belong to the screen they arrived on. Once someone
+  // starts building or moves on to going live, they've been read.
+  useEffect(() => { if (['generating', 'domain', 'checkout', 'launching'].includes(step)) setBanner(null); }, [step]);
   const [checkoutNotice, setCheckoutNotice] = useState(null);
 
   // Refs so the popstate handler always sees CURRENT state — it's registered once, and a
@@ -261,7 +264,9 @@ export default function App() {
           openByPreviewId(q.get('edited'));
         } else if (q.get('meta')) {
           // Back from Facebook.
-          const msg = META_MESSAGES[q.get('meta')] || META_MESSAGES.error;
+          const msg = q.get('meta') === 'connected' && q.get('return') === 'extras'
+            ? { ok: true, text: 'Facebook is connected. We’ll use it when we build your site.' }
+            : META_MESSAGES[q.get('meta')] || META_MESSAGES.error;
           setBanner(msg);
           const id = q.get('preview');
           if (q.get('return') === 'extras' && id && p.draftId === id && canEnter('extras', p)) go('extras');

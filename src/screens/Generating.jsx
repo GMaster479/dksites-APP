@@ -2,35 +2,23 @@ import { useEffect, useState } from 'react';
 import { Button } from '../components/Bits.jsx';
 import { generateSite } from '../api/engine.js';
 
-const STAGES = [
-  'Reading about your business…',
-  'Choosing colors that fit your brand…',
-  'Picking fonts that match your style…',
-  'Designing a signature touch…',
-  'Writing and building the pages…',
-  'Putting it on a preview link…',
-];
+// The bar shows real progress from the server: it moves when a stage starts, and during the
+// long one (writing the site) it follows how much has actually been written.
 
 export default function Generating({ go, project }) {
-  const [stage, setStage] = useState(0);
-  const [liveStage, setLiveStage] = useState(null);
+  const [live, setLive] = useState({ stage: 'Getting started…', pct: 0 });
   const [error, setError] = useState(null);
 
   function start() {
     setError(null);
-    setStage(0);
-    const t = setInterval(() => setStage((s) => Math.min(s + 1, STAGES.length - 1)), 9000);
-    generateSite(project, (label) => setLiveStage(label))
+    setLive({ stage: 'Getting started…', pct: 0 });
+    generateSite(project, (stage, p) => setLive((cur) => ({ stage, pct: Math.max(cur.pct, Math.round((p || 0) * 100)) })))
       // justBuilt: lets the app offer "save to your home screen" to an active person.
-      .then((res) => { clearInterval(t); go('editor', { ...res, justBuilt: true }); })
-      .catch((e) => { clearInterval(t); setError(e.message || 'The build stopped before finishing.'); });
-    return t;
+      .then((res) => { go('editor', { ...res, justBuilt: true }); })
+      .catch((e) => setError(e.message || 'The build stopped before finishing.'));
   }
 
-  useEffect(() => {
-    const t = start();
-    return () => clearInterval(t);
-  }, []);
+  useEffect(() => { start(); }, []);
 
   if (error) {
     return (
@@ -47,10 +35,14 @@ export default function Generating({ go, project }) {
   }
 
   return (
-    <div className="center container" aria-live="polite">
-      <div className="spinner" aria-hidden="true" />
+    <div className="center container">
       <h1>Building your site</h1>
-      <p className="sub">{liveStage || STAGES[stage]}</p>
+      <div className="buildbar">
+        <div className="buildbar__track" role="progressbar" aria-label="Building your site" aria-valuemin={0} aria-valuemax={100} aria-valuenow={live.pct}>
+          <div className="buildbar__fill" style={{ width: `${Math.max(live.pct, 2)}%` }} />
+        </div>
+        <div className="buildbar__row"><span aria-live="polite">{live.stage}</span><span className="buildbar__pct">{live.pct}%</span></div>
+      </div>
       <p className="muted" style={{ maxWidth: '38ch' }}>Usually 3 to 5 minutes. Keep this page open; your site will appear here when it’s ready.</p>
     </div>
   );
